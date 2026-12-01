@@ -106,6 +106,7 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState("");
   const [signedIn, setSignedIn] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const name = settings.company_name || "Blessed Ventures";
   const paybill = settings.paybill || "522522";
@@ -169,8 +170,8 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-[#D5E4DB]">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex items-center gap-3" aria-label={`${name} home`}>
-            {settings.logo_url ? (
-              <img src={settings.logo_url} alt="" className="w-9 h-9 rounded-md object-cover" />
+            {settings.logo_url && !logoFailed ? (
+              <img src={settings.logo_url} alt="" className="w-9 h-9 rounded-md object-cover" onError={() => setLogoFailed(true)} />
             ) : (
               <span className="grid place-items-center w-9 h-9 rounded-md bg-[#04342C] text-[#F2C14E] font-bold bv-heading">
                 {name.charAt(0).toUpperCase()}
@@ -225,7 +226,7 @@ export default function LandingPage() {
 
         <div className="md:col-span-6 relative">
           <div className="absolute -right-3 -bottom-3 w-full h-full rounded-xl bg-[#04342C]" aria-hidden />
-          <Photo src="/images/hero.jpg" alt="Our customers and team" eager className="relative w-full h-[22rem] md:h-[30rem] rounded-xl" />
+          <Photo src="/images/hero.jpg" alt="Two colleagues celebrating with a high five" eager className="relative w-full h-[22rem] md:h-[30rem] rounded-xl" />
           <div className="absolute -bottom-8 left-3 md:-left-10 bv-rise" style={{ animationDelay: "0.6s" }}>
             <PlanStrip />
           </div>
@@ -249,7 +250,7 @@ export default function LandingPage() {
 
       {/* ── Full-width photo band ── */}
       <section className="relative">
-        <Photo src="/images/band.jpg" alt="Local market and farm life" className="w-full h-72 md:h-96" />
+        <Photo src="/images/band.jpg" alt="Three colleagues walking and talking outside an office building" className="w-full h-72 md:h-96" />
         <div className="absolute inset-0 bg-[#04342C]/60 flex items-center">
           <p className="bv-heading max-w-6xl mx-auto px-5 text-white text-2xl md:text-4xl font-semibold leading-snug md:max-w-3xl md:mr-auto md:ml-[max(1.25rem,calc((100vw-72rem)/2+1.25rem))]">
             {COPY.bandText}
@@ -275,7 +276,7 @@ export default function LandingPage() {
       {/* ── About: text beside a photo ── */}
       <section className="bg-white">
         <div className="max-w-6xl mx-auto px-5 py-20 md:py-24 grid md:grid-cols-2 gap-12 items-center">
-          <Photo src="/images/about.jpg" alt="Our team at work" className="w-full h-80 md:h-[26rem] rounded-xl" />
+          <Photo src="/images/about.jpg" alt="Three colleagues smiling at a laptop" className="w-full h-80 md:h-[26rem] rounded-xl" />
           <div>
             <h2 className="bv-heading text-3xl md:text-4xl font-semibold text-[#04342C] leading-tight">{COPY.aboutTitle}</h2>
             {COPY.aboutText.map(t => (
