@@ -67,7 +67,7 @@ export default function PARPage() {
 
   const overdueLoans = parData?.loans?.filter((l: any) => l.is_overdue) || [];
   const totalDueAmount = dueData.reduce((s: number, d: any) => s + parseFloat(d.amount_due || 0), 0);
-  const totalPaidAmount = dueData.reduce((s, d) => s + parseFloat(d.amount_paid || 0), 0);
+  const totalPaidAmount = dueData.reduce((s: number, d: any) => s + parseFloat(d.amount_paid || 0), 0);
   const parRate = parseFloat(parData?.par || 0);
   const parColor = parRate === 0 ? "#059669" : parRate < 5 ? "#D97706" : "#DC2626";
   const parBg = parRate === 0 ? "#D1FAE5" : parRate < 5 ? "#FEF3C7" : "#FEE2E2";
@@ -342,7 +342,7 @@ export default function PARPage() {
                   { label:"Loss (90d+)", provision:"100%", pct:100, min:90, max:99999, color:"#DC2626", bg:"#FEE2E2", border:"#FECACA" },
                 ].map(bucket => {
                   const loans = overdueLoans.filter((l: any) => l.days_overdue >= bucket.min && l.days_overdue < bucket.max);
-                  const total = loans.reduce((s, l) => s + parseFloat(l.balance || 0), 0);
+                  const total = loans.reduce((s: number, l: any) => s + parseFloat(l.balance || 0), 0);
                   const provAmt = total * bucket.pct / 100;
                   return (
                     <div key={bucket.label} className="rounded-2xl border p-4" style={{ backgroundColor: bucket.bg, borderColor: bucket.border }}>
