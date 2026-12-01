@@ -122,7 +122,7 @@ export default function FloatPage() {
                 ].map(f => (
                   <div key={f.key}>
                     <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">{f.label}</label>
-                    <input type={f.type} placeholder={f.placeholder} value={form[f.key]}
+                    <input type={f.type} placeholder={f.placeholder} value={form[f.key as keyof typeof form]}
                       onChange={e => setForm({...form, [f.key]: e.target.value})}
                       className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
                   </div>
