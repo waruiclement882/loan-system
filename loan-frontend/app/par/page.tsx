@@ -221,7 +221,7 @@ export default function PARPage() {
               Object.entries(groupedByDate).sort().map(([date, insts]: any) => {
                 const dayInfo = getDayLabel(date);
                 const dayTotal = insts.reduce((s: number, i: any) => s + parseFloat(i.amount_due || 0), 0);
-                const dayPaid = insts.reduce((s, i) => s + parseFloat(i.amount_paid || 0), 0);
+                const dayPaid = insts.reduce((s: number, i: any) => s + parseFloat(i.amount_paid || 0), 0);
                 return (
                   <div key={date} className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
                     <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
