@@ -181,7 +181,7 @@ export default function PARPage() {
               <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">View</span>
               <div className="flex gap-1">
                 {[{ key:"week", label:"This Week" },{ key:"date", label:"By Date" },{ key:"month", label:"By Month" }].map(m => (
-                  <button key={m.key} onClick={() => { setFilterMode(m.key); loadDues(m.key); }}
+                  <button key={m.key} onClick={() => { setFilterMode(m.key as "week"|"date"|"month"); loadDues(m.key); }}
                     className={"px-3 py-1.5 rounded-lg text-xs font-semibold " + (filterMode === m.key ? "bg-[#0B2545] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200")}>
                     {m.label}
                   </button>
