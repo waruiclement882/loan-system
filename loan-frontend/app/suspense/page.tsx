@@ -8,14 +8,14 @@ const API = process.env.NEXT_PUBLIC_API_URL || "https://loan-system-h794.onrende
 export default function SuspensePage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("pending");
-  const [pending, setPending] = useState<any[]>([]);
-  const [balances, setBalances] = useState<any[]>([]);
+  const [pending, setPending] = useState([]);
+  const [balances, setBalances] = useState([]);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
-  const [applyForm, setApplyForm] = useState<any>({ customer_id: "", amount: "", use_case: "installment", loan_id: "", notes: "" });
+  const [applyForm, setApplyForm] = useState({ customer_id: "", amount: "", use_case: "installment", loan_id: "", notes: "" });
   const [showApplyForm, setShowApplyForm] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  const [history, setHistory] = useState<any[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
 
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : "";
@@ -30,8 +30,8 @@ export default function SuspensePage() {
     setLoading(true);
     try {
       const [pendingRes, balancesRes] = await Promise.all([
-        fetch(`${API}/api/suspense/pending`, { headers }),
-        fetch(`${API}/api/suspense/balances`, { headers })
+        fetch(API + "/api/suspense/pending", { headers }),
+        fetch(API + "/api/suspense/balances", { headers })
       ]);
       const pendingData = await pendingRes.json();
       const balancesData = await balancesRes.json();
@@ -41,19 +41,19 @@ export default function SuspensePage() {
     setLoading(false);
   };
 
-  const approveOverpayment = async (id: number) => {
+  const approveOverpayment = async (id) => {
     if (!confirm("Approve this overpayment and move to suspense balance?")) return;
     try {
-      const res = await fetch(`${API}/api/suspense/pending/${id}/approve`, { method: "POST", headers });
+      const res = await fetch(API + "/api/suspense/pending/" + id + "/approve", { method: "POST", headers });
       const data = await res.json();
       if (data.error) alert(data.error);
-      else { alert("✅ Overpayment approved and moved to suspense"); loadData(); }
+      else loadData();
     } catch { alert("Failed to approve"); }
   };
 
-  const loadHistory = async (customerId: number, customerName: string) => {
+  const loadHistory = async (customerId, customerName) => {
     try {
-      const res = await fetch(`${API}/api/suspense/history/${customerId}`, { headers });
+      const res = await fetch(API + "/api/suspense/history/" + customerId, { headers });
       const data = await res.json();
       setHistory(Array.isArray(data) ? data : []);
       setSelectedCustomer(customerName);
@@ -63,19 +63,14 @@ export default function SuspensePage() {
 
   const handleApply = async () => {
     if (!applyForm.customer_id || !applyForm.amount || !applyForm.use_case) {
-      alert("Customer, amount and use case are required");
-      return;
+      alert("Customer, amount and use case are required"); return;
     }
     setApplying(true);
     try {
-      const res = await fetch(`${API}/api/suspense/apply`, {
-        method: "POST", headers,
-        body: JSON.stringify(applyForm)
-      });
+      const res = await fetch(API + "/api/suspense/apply", { method: "POST", headers, body: JSON.stringify(applyForm) });
       const data = await res.json();
       if (data.error) alert(data.error);
       else {
-        alert("✅ Suspense balance applied successfully");
         setShowApplyForm(false);
         setApplyForm({ customer_id: "", amount: "", use_case: "installment", loan_id: "", notes: "" });
         loadData();
@@ -84,157 +79,217 @@ export default function SuspensePage() {
     setApplying(false);
   };
 
-  const tabs = [
-    { key: "pending", label: "⏳ Pending Overpayments", count: pending.length },
-    { key: "balances", label: "💰 Suspense Balances", count: balances.length },
-  ];
+  const totalSuspense = balances.reduce((s, b) => s + parseFloat(b.suspense_balance || 0), 0);
+  const fmt = (n) => "KSh " + parseFloat(n || 0).toLocaleString();
 
   return (
     <Layout>
-      <div className="p-6 max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
-          <h2 className="text-2xl font-bold text-[#04342C]">💼 Suspense Account</h2>
+      <div className="p-4 md:p-6 max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-[#0B2545]">Suspense Account</h1>
+            <p className="text-xs text-gray-400 mt-0.5">Temporary clearing ledger for unidentified and overpaid amounts</p>
+          </div>
           <div className="flex gap-2">
-            <button onClick={loadData} className="bg-[#0F6E56] text-white px-4 py-2 rounded-lg text-sm hover:bg-[#085041]">🔄 Refresh</button>
+            <button onClick={loadData} className="border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 px-4 py-2 rounded-xl text-sm font-medium">Refresh</button>
             {balances.length > 0 && (
-              <button onClick={() => setShowApplyForm(true)} className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700">
-                + Apply Suspense
-              </button>
+              <button onClick={() => setShowApplyForm(true)} className="bg-[#059669] hover:bg-[#047857] text-white px-4 py-2 rounded-xl text-sm font-semibold">+ Apply Suspense</button>
             )}
           </div>
         </div>
 
+        {pending.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-5 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div>
+              <p className="text-sm font-bold text-amber-800">{pending.length} overpayment{pending.length > 1 ? "s" : ""} awaiting review</p>
+              <p className="text-xs text-amber-600">These must be cleared before month-end close</p>
+            </div>
+            <button onClick={() => setActiveTab("pending")} className="ml-auto text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg">Review Now</button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-500 text-sm">Pending Overpayments</p>
-            <p className="text-3xl font-bold text-orange-600">{pending.length}</p>
-            <p className="text-xs text-gray-400 mt-1">Awaiting admin review</p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-500 text-sm">Customers with Balance</p>
-            <p className="text-3xl font-bold text-[#0F6E56]">{balances.length}</p>
-            <p className="text-xs text-gray-400 mt-1">Have suspense funds</p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-500 text-sm">Total Suspense Funds</p>
-            <p className="text-3xl font-bold text-green-600">
-              KSh {balances.reduce((s, b) => s + parseFloat(b.suspense_balance || 0), 0).toLocaleString()}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">Across all customers</p>
-          </div>
+          {[
+            { label:"Pending Overpayments", val:pending.length, sub:"Awaiting admin review", color:"#D97706", bg:"#FEF3C7", border:"#FDE68A" },
+            { label:"Customers with Balance", val:balances.length, sub:"Have suspense funds", color:"#1565C0", bg:"#EAF2FB", border:"#BFDBFE" },
+            { label:"Total Suspense Funds", val:fmt(totalSuspense), sub:"Across all customers", color:"#059669", bg:"#D1FAE5", border:"#A7F3D0" },
+          ].map(k => (
+            <div key={k.label} className="bg-white rounded-2xl border p-4 shadow-sm" style={{ borderColor: k.border }}>
+              <p className="text-xs text-gray-400">{k.label}</p>
+              <p className="text-2xl font-bold mt-1" style={{ color: k.color }}>{k.val}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{k.sub}</p>
+            </div>
+          ))}
         </div>
 
-        <div className="flex gap-2 mb-4 border-b overflow-x-auto">
-          {tabs.map(tab => (
+        {showApplyForm && (
+          <div className="bg-white rounded-2xl border border-[#BFDBFE] mb-6 overflow-hidden">
+            <div className="bg-[#0B2545] px-5 py-3 flex items-center justify-between">
+              <div>
+                <p className="text-white font-semibold text-sm">Apply Suspense Balance</p>
+                <p className="text-white/50 text-xs">Transfer suspense funds to a loan or account</p>
+              </div>
+              <button onClick={() => setShowApplyForm(false)} className="text-white/60 hover:text-white text-xs">Close</button>
+            </div>
+            <div className="p-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Customer</label>
+                  <select value={applyForm.customer_id} onChange={e => setApplyForm({...applyForm, customer_id: e.target.value})}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
+                    <option value="">Select customer...</option>
+                    {balances.map(b => <option key={b.customer_id} value={b.customer_id}>{b.customer_name} - Balance: {fmt(b.suspense_balance)}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Amount (KSh)</label>
+                  <input type="number" value={applyForm.amount} onChange={e => setApplyForm({...applyForm, amount: e.target.value})}
+                    placeholder="Amount to apply" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Use Case</label>
+                  <select value={applyForm.use_case} onChange={e => setApplyForm({...applyForm, use_case: e.target.value})}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30">
+                    <option value="installment">Apply to Loan Installment</option>
+                    <option value="full_repayment">Full Loan Repayment</option>
+                    <option value="refund">Refund to Customer</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Loan ID (if applicable)</label>
+                  <input type="text" value={applyForm.loan_id} onChange={e => setApplyForm({...applyForm, loan_id: e.target.value})}
+                    placeholder="e.g. 114" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Notes</label>
+                  <input type="text" value={applyForm.notes} onChange={e => setApplyForm({...applyForm, notes: e.target.value})}
+                    placeholder="Reason for applying suspense balance" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1565C0]/30" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setShowApplyForm(false)} className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2 rounded-xl text-sm font-semibold">Cancel</button>
+                <button onClick={handleApply} disabled={applying} className="bg-[#059669] hover:bg-[#047857] text-white px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-50">
+                  {applying ? "Applying..." : "Apply Suspense"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex gap-2 mb-5 flex-wrap">
+          {[
+            { key:"pending", label:"Pending Overpayments", count:pending.length },
+            { key:"balances", label:"Suspense Balances", count:balances.length },
+          ].map(tab => (
             <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                activeTab === tab.key ? "border-[#0F6E56] text-[#0F6E56]" : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}>
+              className={"px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 " + (activeTab === tab.key ? "bg-[#0B2545] text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50")}>
               {tab.label}
-              {tab.count > 0 && (
-                <span className="ml-2 px-2 py-0.5 rounded-full text-xs bg-orange-100 text-orange-700">{tab.count}</span>
-              )}
+              {tab.count > 0 && <span className={"text-xs px-2 py-0.5 rounded-full font-bold " + (activeTab === tab.key ? "bg-white/20 text-white" : "bg-amber-100 text-amber-700")}>{tab.count}</span>}
             </button>
           ))}
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-gray-400">Loading...</div>
+          <div className="flex items-center justify-center py-20">
+            <div className="w-8 h-8 border-4 border-[#1565C0] border-t-transparent rounded-full animate-spin" />
+          </div>
         ) : (
           <>
             {activeTab === "pending" && (
-              <div className="bg-white rounded-lg shadow overflow-hidden">
-                <div className="px-6 py-4 border-b">
-                  <h3 className="font-bold text-lg">⏳ Overpayments Awaiting Review</h3>
-                  <p className="text-sm text-gray-500 mt-1">These payments exceeded the loan balance. Review and approve to move excess to suspense.</p>
+              <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100">
+                  <p className="font-semibold text-[#0B2545] text-sm">Overpayments Awaiting Review</p>
+                  <p className="text-xs text-gray-400 mt-0.5">Payments that exceeded the loan balance</p>
                 </div>
                 {pending.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <p className="text-4xl mb-3">✅</p>
-                    <p className="text-gray-500">No pending overpayments</p>
+                  <div className="text-center py-16">
+                    <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <p className="text-gray-500 font-medium text-sm">No pending overpayments</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b">
-                      <tr className="text-left text-gray-500">
-                        <th className="px-6 py-3">Customer</th>
-                        <th className="px-6 py-3">Loan #</th>
-                        <th className="px-6 py-3">Payment Amount</th>
-                        <th className="px-6 py-3">Balance Before</th>
-                        <th className="px-6 py-3">Excess (Overpayment)</th>
-                        <th className="px-6 py-3">Date</th>
-                        <th className="px-6 py-3">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pending.map((op: any) => (
-                        <tr key={op.id} className="border-b hover:bg-orange-50">
-                          <td className="px-6 py-3 font-medium">{op.customer_name}</td>
-                          <td className="px-6 py-3 text-[#0F6E56]">#{op.loan_id}</td>
-                          <td className="px-6 py-3">KSh {parseFloat(op.payment_amount).toLocaleString()}</td>
-                          <td className="px-6 py-3">KSh {parseFloat(op.loan_balance_before).toLocaleString()}</td>
-                          <td className="px-6 py-3 font-bold text-orange-600">KSh {parseFloat(op.excess_amount).toLocaleString()}</td>
-                          <td className="px-6 py-3 text-gray-400">{new Date(op.detected_at).toLocaleDateString("en-KE")}</td>
-                          <td className="px-6 py-3">
-                            <button onClick={() => approveOverpayment(op.id)}
-                              className="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700">
-                              ✅ Approve to Suspense
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 border-b border-gray-100">
+                        <tr>{["#","Customer","Loan","Overpaid Amount","Transaction","Date","Action"].map(h => (
+                          <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 whitespace-nowrap">{h}</th>
+                        ))}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-50">
+                        {pending.map((p) => (
+                          <tr key={p.id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3 text-xs font-mono text-gray-400">#{p.id}</td>
+                            <td className="px-4 py-3 font-medium text-gray-800">{p.customer_name || "Unknown"}</td>
+                            <td className="px-4 py-3 text-xs font-mono text-[#1565C0]">#{p.loan_id}</td>
+                            <td className="px-4 py-3 font-bold text-amber-600">{fmt(p.amount)}</td>
+                            <td className="px-4 py-3 text-xs font-mono text-gray-500">{p.transaction_code || "-"}</td>
+                            <td className="px-4 py-3 text-xs text-gray-400 whitespace-nowrap">{p.payment_date ? new Date(p.payment_date).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}) : "-"}</td>
+                            <td className="px-4 py-3">
+                              <button onClick={() => approveOverpayment(p.id)} className="bg-[#059669] hover:bg-[#047857] text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Approve</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
             )}
 
             {activeTab === "balances" && (
-              <div className="bg-white rounded-lg shadow overflow-hidden">
-                <div className="px-6 py-4 border-b">
-                  <h3 className="font-bold text-lg">💰 Customer Suspense Balances</h3>
-                  <p className="text-sm text-gray-500 mt-1">Customers with funds held in suspense. Apply to loans or process refunds.</p>
+              <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-[#0B2545] text-sm">Customer Suspense Balances</p>
+                    <p className="text-xs text-gray-400 mt-0.5">Approved funds held in suspense - ready to apply</p>
+                  </div>
+                  <p className="text-sm font-bold text-[#059669]">Total: {fmt(totalSuspense)}</p>
                 </div>
                 {balances.length === 0 ? (
-                  <div className="p-12 text-center">
-                    <p className="text-4xl mb-3">💼</p>
-                    <p className="text-gray-500">No suspense balances</p>
-                  </div>
+                  <div className="text-center py-16 text-gray-400 text-sm">No suspense balances</div>
                 ) : (
                   <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b">
-                      <tr className="text-left text-gray-500">
-                        <th className="px-6 py-3">Customer</th>
-                        <th className="px-6 py-3">Phone</th>
-                        <th className="px-6 py-3">Suspense Balance</th>
-                        <th className="px-6 py-3">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {balances.map((b: any) => (
-                        <tr key={b.id} className="border-b hover:bg-gray-50">
-                          <td className="px-6 py-3 font-medium">{b.name}</td>
-                          <td className="px-6 py-3 text-gray-500">{b.phone}</td>
-                          <td className="px-6 py-3 font-bold text-green-600">KSh {parseFloat(b.suspense_balance).toLocaleString()}</td>
-                          <td className="px-6 py-3 flex gap-2">
-                            <button onClick={() => {
-                              setApplyForm({ ...applyForm, customer_id: b.id, amount: b.suspense_balance });
-                              setShowApplyForm(true);
-                            }} className="bg-[#0F6E56] text-white px-3 py-1 rounded text-xs hover:bg-[#085041]">
-                              Apply
-                            </button>
-                            <button onClick={() => loadHistory(b.id, b.name)}
-                              className="bg-gray-100 text-gray-700 px-3 py-1 rounded text-xs hover:bg-gray-200">
-                              History
-                            </button>
-                          </td>
+                    <table className="w-full text-sm">
+                      <thead className="bg-gray-50 border-b border-gray-100">
+                        <tr>{["Customer","Phone","Suspense Balance","Last Updated","Actions"].map(h => (
+                          <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 whitespace-nowrap">{h}</th>
+                        ))}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-50">
+                        {balances.map((b) => (
+                          <tr key={b.customer_id} className="hover:bg-gray-50">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <div className="w-8 h-8 rounded-full bg-[#EAF2FB] text-[#1565C0] flex items-center justify-center font-bold text-xs">{b.customer_name?.charAt(0)?.toUpperCase()}</div>
+                                <span className="font-medium text-gray-800">{b.customer_name}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-500">{b.phone || "-"}</td>
+                            <td className="px-4 py-3 font-bold text-[#059669] text-base">{fmt(b.suspense_balance)}</td>
+                            <td className="px-4 py-3 text-xs text-gray-400 whitespace-nowrap">{b.last_updated ? new Date(b.last_updated).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"}) : "-"}</td>
+                            <td className="px-4 py-3">
+                              <div className="flex gap-2">
+                                <button onClick={() => { setApplyForm({...applyForm, customer_id: b.customer_id}); setShowApplyForm(true); }}
+                                  className="bg-[#059669] hover:bg-[#047857] text-white px-3 py-1.5 rounded-lg text-xs font-semibold">Apply</button>
+                                <button onClick={() => loadHistory(b.customer_id, b.customer_name)}
+                                  className="bg-[#EAF2FB] hover:bg-[#BFDBFE] text-[#1565C0] px-3 py-1.5 rounded-lg text-xs font-semibold">History</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot className="bg-[#0B2545]">
+                        <tr>
+                          <td colSpan={2} className="px-4 py-3 text-white font-bold text-xs">TOTAL SUSPENSE</td>
+                          <td className="px-4 py-3 text-green-300 font-bold text-xs">{fmt(totalSuspense)}</td>
+                          <td colSpan={2}></td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </tfoot>
+                    </table>
                   </div>
                 )}
               </div>
@@ -242,98 +297,39 @@ export default function SuspensePage() {
           </>
         )}
 
-        {showApplyForm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
-              <h3 className="font-bold text-lg mb-4">Apply Suspense Balance</h3>
-              <div className="space-y-3">
-                <div>
-                  <label className="text-sm text-gray-500">Customer ID</label>
-                  <input value={applyForm.customer_id} onChange={e => setApplyForm({ ...applyForm, customer_id: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 text-sm mt-1" placeholder="Customer ID" />
-                </div>
-                <div>
-                  <label className="text-sm text-gray-500">Amount (KSh)</label>
-                  <input type="number" value={applyForm.amount} onChange={e => setApplyForm({ ...applyForm, amount: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 text-sm mt-1" placeholder="Amount" />
-                </div>
-                <div>
-                  <label className="text-sm text-gray-500">Use Case</label>
-                  <select value={applyForm.use_case} onChange={e => setApplyForm({ ...applyForm, use_case: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 text-sm mt-1">
-                    <option value="installment">Apply to Loan Installment</option>
-                    <option value="processing_fee">Pay Processing Fee</option>
-                    <option value="refund">Refund to Customer</option>
-                  </select>
-                </div>
-                {(applyForm.use_case === "installment" || applyForm.use_case === "processing_fee") && (
-                  <div>
-                    <label className="text-sm text-gray-500">Loan ID</label>
-                    <input value={applyForm.loan_id} onChange={e => setApplyForm({ ...applyForm, loan_id: e.target.value })}
-                      className="w-full border rounded-lg px-3 py-2 text-sm mt-1" placeholder="Loan ID" />
-                  </div>
-                )}
-                <div>
-                  <label className="text-sm text-gray-500">Notes (optional)</label>
-                  <input value={applyForm.notes} onChange={e => setApplyForm({ ...applyForm, notes: e.target.value })}
-                    className="w-full border rounded-lg px-3 py-2 text-sm mt-1" placeholder="Notes" />
-                </div>
-              </div>
-              <div className="flex gap-3 mt-5">
-                <button onClick={handleApply} disabled={applying}
-                  className="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium">
-                  {applying ? "Applying..." : "✅ Apply"}
-                </button>
-                <button onClick={() => setShowApplyForm(false)}
-                  className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200">
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {showHistory && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl max-h-screen overflow-y-auto">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold text-lg">Suspense History — {selectedCustomer}</h3>
-                <button onClick={() => setShowHistory(false)} className="text-gray-400 hover:text-gray-600 text-xl">✕</button>
-              </div>
-              {history.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">No transactions found</p>
-              ) : (
-                <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50 border-b">
-                    <tr className="text-left text-gray-500">
-                      <th className="px-4 py-2">Date</th>
-                      <th className="px-4 py-2">Type</th>
-                      <th className="px-4 py-2">Amount</th>
-                      <th className="px-4 py-2">Source</th>
-                      <th className="px-4 py-2">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((h: any) => (
-                      <tr key={h.id} className="border-b">
-                        <td className="px-4 py-2 text-gray-400">{new Date(h.created_at).toLocaleDateString("en-KE")}</td>
-                        <td className="px-4 py-2">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${h.type === "credit" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                            {h.type === "credit" ? "↑ Credit" : "↓ Debit"}
-                          </span>
-                        </td>
-                        <td className={`px-4 py-2 font-bold ${h.type === "credit" ? "text-green-600" : "text-red-600"}`}>
-                          KSh {parseFloat(h.amount).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2 text-gray-500">{h.source}</td>
-                        <td className="px-4 py-2 text-gray-400">{h.notes || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden">
+              <div className="bg-[#0B2545] px-5 py-4 flex items-center justify-between">
+                <div>
+                  <p className="text-white font-bold">Suspense History</p>
+                  <p className="text-white/50 text-xs">{selectedCustomer}</p>
                 </div>
-              )}
+                <button onClick={() => setShowHistory(false)} className="text-white/60 hover:text-white text-sm">Close</button>
+              </div>
+              <div className="overflow-y-auto max-h-[60vh]">
+                {history.length === 0 ? (
+                  <div className="text-center py-12 text-gray-400 text-sm">No history found</div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 border-b border-gray-100 sticky top-0">
+                      <tr>{["Date","Type","Amount","Notes"].map(h => (
+                        <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500">{h}</th>
+                      ))}</tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {history.map((h) => (
+                        <tr key={h.id} className="hover:bg-gray-50">
+                          <td className="px-4 py-3 text-xs text-gray-400">{new Date(h.created_at).toLocaleDateString("en-KE")}</td>
+                          <td className="px-4 py-3"><span className={"text-xs px-2 py-1 rounded-full font-semibold " + (h.type === "credit" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700")}>{h.type}</span></td>
+                          <td className="px-4 py-3 font-bold text-gray-800">{fmt(h.amount)}</td>
+                          <td className="px-4 py-3 text-xs text-gray-500">{h.notes || "-"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
             </div>
           </div>
         )}

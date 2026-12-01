@@ -11,7 +11,7 @@ export default function FloatPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [msg, setMsg] = useState(null);
+  const [msg, setMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [form, setForm] = useState({
     person_name: "", amount_given: "", amount_returned: "",
     notes: "", transaction_date: new Date().toISOString().split("T")[0],
