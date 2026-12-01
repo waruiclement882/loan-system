@@ -7,7 +7,7 @@ const API = "https://loan-system-h794.onrender.com";
 
 export default function FloatPage() {
   const router = useRouter();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -65,7 +65,7 @@ export default function FloatPage() {
     try { await fetch(API + "/api/float/" + id, { method: "DELETE", headers }); loadData(); } catch { }
   };
 
-  const fmt = (n) => "KSh " + parseFloat(n || 0).toLocaleString();
+  const fmt = (n: any) => "KSh " + parseFloat(n || 0).toLocaleString();
 
   return (
     <Layout>
@@ -171,7 +171,7 @@ export default function FloatPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {data.transactions.map((t) => {
+                  {data.transactions.map((t: any) => {
                     const p = parseFloat(t.profit || 0);
                     return (
                       <tr key={t.id} className="hover:bg-gray-50 transition-colors">

@@ -9,11 +9,11 @@ const MONTHS = ["January","February","March","April","May","June","July","August
 export default function PARPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("dues");
-  const [parData, setParData] = useState(null);
-  const [dueData, setDueData] = useState([]);
+  const [parData, setParData] = useState<any>(null);
+  const [dueData, setDueData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dueLoading, setDueLoading] = useState(false);
-  const [filterMode, setFilterMode] = useState("week");
+  const [filterMode, setFilterMode] = useState<"week"|"date"|"month">("week");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -35,7 +35,7 @@ export default function PARPage() {
     setLoading(false);
   };
 
-  const loadDues = async (mode, date, month, year) => {
+  const loadDues = async (mode?: string, date?: string, month?: number, year?: number) => {
     setDueLoading(true);
     try {
       const m = mode || filterMode;
@@ -55,7 +55,7 @@ export default function PARPage() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const getDayLabel = (dateStr) => {
+  const getDayLabel = (dateStr: string) => {
     const d = new Date(dateStr);
     d.setHours(0, 0, 0, 0);
     const diff = Math.round((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -65,15 +65,15 @@ export default function PARPage() {
     return { label: d.toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short" }), color: "bg-blue-50 text-blue-700 border-blue-200" };
   };
 
-  const overdueLoans = parData?.loans?.filter((l) => l.is_overdue) || [];
-  const totalDueAmount = dueData.reduce((s, d) => s + parseFloat(d.amount_due || 0), 0);
+  const overdueLoans = parData?.loans?.filter((l: any) => l.is_overdue) || [];
+  const totalDueAmount = dueData.reduce((s: number, d: any) => s + parseFloat(d.amount_due || 0), 0);
   const totalPaidAmount = dueData.reduce((s, d) => s + parseFloat(d.amount_paid || 0), 0);
   const parRate = parseFloat(parData?.par || 0);
   const parColor = parRate === 0 ? "#059669" : parRate < 5 ? "#D97706" : "#DC2626";
   const parBg = parRate === 0 ? "#D1FAE5" : parRate < 5 ? "#FEF3C7" : "#FEE2E2";
   const parLabel = parRate === 0 ? "Excellent" : parRate < 5 ? "Acceptable" : "High Risk";
   const years = Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i);
-  const fmt = (n) => "KSh " + parseFloat(n || 0).toLocaleString();
+  const fmt = (n: any) => "KSh " + parseFloat(n || 0).toLocaleString();
 
   const groupedByDate = dueData.reduce((acc, inst) => {
     const dateKey = new Date(inst.due_date).toISOString().split("T")[0];
@@ -218,9 +218,9 @@ export default function PARPage() {
                 <p className="text-gray-500 font-medium text-sm">No dues found for this period</p>
               </div>
             ) : (
-              Object.entries(groupedByDate).sort().map(([date, insts]) => {
+              Object.entries(groupedByDate).sort().map(([date, insts]: any) => {
                 const dayInfo = getDayLabel(date);
-                const dayTotal = insts.reduce((s, i) => s + parseFloat(i.amount_due || 0), 0);
+                const dayTotal = insts.reduce((s: number, i: any) => s + parseFloat(i.amount_due || 0), 0);
                 const dayPaid = insts.reduce((s, i) => s + parseFloat(i.amount_paid || 0), 0);
                 return (
                   <div key={date} className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
@@ -243,7 +243,7 @@ export default function PARPage() {
                           ))}</tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
-                          {insts.map((inst) => {
+                          {insts.map((inst: any) => {
                             const paid = parseFloat(inst.amount_paid || 0);
                             const due = parseFloat(inst.amount_due || 0);
                             const bal = due - paid;
@@ -297,7 +297,7 @@ export default function PARPage() {
                     ))}</tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
-                    {overdueLoans.map((loan) => {
+                    {overdueLoans.map((loan: any) => {
                       const days = loan.days_overdue || 0;
                       const risk = days < 30 ? { label:"Watch", color:"#D97706", bg:"#FEF3C7" } :
                                    days < 60 ? { label:"Substandard", color:"#EA580C", bg:"#FFF7ED" } :
@@ -341,7 +341,7 @@ export default function PARPage() {
                   { label:"Doubtful (61-90d)", provision:"50%", pct:50, min:60, max:90, color:"#EA580C", bg:"#FFF7ED", border:"#FED7AA" },
                   { label:"Loss (90d+)", provision:"100%", pct:100, min:90, max:99999, color:"#DC2626", bg:"#FEE2E2", border:"#FECACA" },
                 ].map(bucket => {
-                  const loans = overdueLoans.filter((l) => l.days_overdue >= bucket.min && l.days_overdue < bucket.max);
+                  const loans = overdueLoans.filter((l: any) => l.days_overdue >= bucket.min && l.days_overdue < bucket.max);
                   const total = loans.reduce((s, l) => s + parseFloat(l.balance || 0), 0);
                   const provAmt = total * bucket.pct / 100;
                   return (
@@ -371,7 +371,7 @@ export default function PARPage() {
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {overdueLoans.sort((a, b) => b.days_overdue - a.days_overdue).map((loan) => {
+                      {overdueLoans.sort((a: any, b: any) => b.days_overdue - a.days_overdue).map((loan) => {
                         const days = loan.days_overdue || 0;
                         const cls = days < 30 ? { label:"Watch", color:"#D97706", pct:1 } :
                                     days < 60 ? { label:"Substandard", color:"#EA580C", pct:20 } :
@@ -396,7 +396,7 @@ export default function PARPage() {
                         <td className="px-4 py-3 text-red-300 font-bold text-xs">{fmt(parData?.overdueBalance)}</td>
                         <td colSpan={2}></td>
                         <td className="px-4 py-3 text-amber-300 font-bold text-xs">
-                          {fmt(overdueLoans.reduce((s, l) => {
+                          {fmt(overdueLoans.reduce((s: number, l: any) => {
                             const days = l.days_overdue || 0;
                             const pct = days < 30 ? 1 : days < 60 ? 20 : days < 90 ? 50 : 100;
                             return s + parseFloat(l.balance || 0) * pct / 100;

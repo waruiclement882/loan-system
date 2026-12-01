@@ -8,14 +8,14 @@ const API = process.env.NEXT_PUBLIC_API_URL || "https://loan-system-h794.onrende
 export default function SuspensePage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("pending");
-  const [pending, setPending] = useState([]);
-  const [balances, setBalances] = useState([]);
+  const [pending, setPending] = useState<any[]>([]);
+  const [balances, setBalances] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [applyForm, setApplyForm] = useState({ customer_id: "", amount: "", use_case: "installment", loan_id: "", notes: "" });
   const [showApplyForm, setShowApplyForm] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
+  const [history, setHistory] = useState<any[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : "";
@@ -41,7 +41,7 @@ export default function SuspensePage() {
     setLoading(false);
   };
 
-  const approveOverpayment = async (id) => {
+  const approveOverpayment = async (id: number) => {
     if (!confirm("Approve this overpayment and move to suspense balance?")) return;
     try {
       const res = await fetch(API + "/api/suspense/pending/" + id + "/approve", { method: "POST", headers });
@@ -51,7 +51,7 @@ export default function SuspensePage() {
     } catch { alert("Failed to approve"); }
   };
 
-  const loadHistory = async (customerId, customerName) => {
+  const loadHistory = async (customerId: number, customerName: string) => {
     try {
       const res = await fetch(API + "/api/suspense/history/" + customerId, { headers });
       const data = await res.json();
@@ -79,8 +79,8 @@ export default function SuspensePage() {
     setApplying(false);
   };
 
-  const totalSuspense = balances.reduce((s, b) => s + parseFloat(b.suspense_balance || 0), 0);
-  const fmt = (n) => "KSh " + parseFloat(n || 0).toLocaleString();
+  const totalSuspense = balances.reduce((s: number, b: any) => s + parseFloat(b.suspense_balance || 0), 0);
+  const fmt = (n: any) => "KSh " + parseFloat(n || 0).toLocaleString();
 
   return (
     <Layout>
@@ -220,7 +220,7 @@ export default function SuspensePage() {
                         ))}</tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {pending.map((p) => (
+                        {pending.map((p: any) => (
                           <tr key={p.id} className="hover:bg-gray-50">
                             <td className="px-4 py-3 text-xs font-mono text-gray-400">#{p.id}</td>
                             <td className="px-4 py-3 font-medium text-gray-800">{p.customer_name || "Unknown"}</td>
@@ -260,7 +260,7 @@ export default function SuspensePage() {
                         ))}</tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {balances.map((b) => (
+                        {balances.map((b: any) => (
                           <tr key={b.customer_id} className="hover:bg-gray-50">
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
@@ -318,7 +318,7 @@ export default function SuspensePage() {
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {history.map((h) => (
+                      {history.map((h: any) => (
                         <tr key={h.id} className="hover:bg-gray-50">
                           <td className="px-4 py-3 text-xs text-gray-400">{new Date(h.created_at).toLocaleDateString("en-KE")}</td>
                           <td className="px-4 py-3"><span className={"text-xs px-2 py-1 rounded-full font-semibold " + (h.type === "credit" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700")}>{h.type}</span></td>
