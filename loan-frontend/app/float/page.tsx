@@ -60,7 +60,7 @@ export default function FloatPage() {
     setTimeout(() => setMsg(null), 4000);
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: number) => {
     if (!confirm("Delete this transaction?")) return;
     try { await fetch(API + "/api/float/" + id, { method: "DELETE", headers }); loadData(); } catch { }
   };
