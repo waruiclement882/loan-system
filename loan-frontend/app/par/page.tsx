@@ -75,7 +75,7 @@ export default function PARPage() {
   const years = Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - 1 + i);
   const fmt = (n: any) => "KSh " + parseFloat(n || 0).toLocaleString();
 
-  const groupedByDate = dueData.reduce((acc, inst) => {
+  const groupedByDate = dueData.reduce((acc: any, inst: any) => {
     const dateKey = new Date(inst.due_date).toISOString().split("T")[0];
     if (!acc[dateKey]) acc[dateKey] = [];
     acc[dateKey].push(inst);
@@ -371,7 +371,7 @@ export default function PARPage() {
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                      {overdueLoans.sort((a: any, b: any) => b.days_overdue - a.days_overdue).map((loan) => {
+                      {overdueLoans.sort((a: any, b: any) => b.days_overdue - a.days_overdue).map((loan: any) => {
                         const days = loan.days_overdue || 0;
                         const cls = days < 30 ? { label:"Watch", color:"#D97706", pct:1 } :
                                     days < 60 ? { label:"Substandard", color:"#EA580C", pct:20 } :
