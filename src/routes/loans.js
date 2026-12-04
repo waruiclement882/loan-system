@@ -8,7 +8,7 @@ router.get('/', loanController.getAllLoans);
 router.get('/pending', loanController.getPendingLoans);
 router.get('/:id/schedule', loanController.getLoanSchedule);
 router.get('/:id', loanController.getLoanById);
-router.post('/', loanController.createLoan);
+router.post('/', verifyToken, requireRole('admin', 'branch_admin', 'cashier', 'loan_officer'), loanController.createLoan);
 router.patch('/:id/approve', requireRole('super_admin','admin', 'branch_admin'), loanController.approveLoan);
 router.patch('/:id/reject', requireRole('super_admin','admin', 'branch_admin'), loanController.rejectLoan);
 router.patch('/:id/disburse', requireRole('admin', 'cashier', 'branch_admin', 'cfo'), loanController.disburseLoan);

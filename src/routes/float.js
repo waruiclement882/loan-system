@@ -22,7 +22,7 @@ router.get('/', verifyToken, async (req, res) => {
 });
 
 // POST record a float transaction
-router.post('/', verifyToken, async (req, res) => {
+router.post('/', verifyToken, requireRole('admin', 'branch_admin', 'cashier'), async (req, res) => {
   try {
     const { person_name, amount_given, amount_returned, notes, transaction_date } = req.body;
     const recorded_by = req.user?.id || req.user?.user_id;
@@ -76,7 +76,7 @@ router.delete('/:id', verifyToken, requireRole('admin'), async (req, res) => {
 });
 
 // Match a bank transaction as float income
-router.post('/match', verifyToken, async (req, res) => {
+router.post('/match', verifyToken, requireRole('admin', 'branch_admin', 'cashier'), async (req, res) => {
   const client = await pool.connect();
   try {
     const { transaction_id, person_name, amount_given, notes } = req.body;

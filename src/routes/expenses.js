@@ -238,7 +238,7 @@ net_profit: netProfit,
 });
 
 // POST record an expense
-router.post('/', verifyToken, async (req, res) => {
+router.post('/', verifyToken, requireRole('admin', 'branch_admin', 'cashier'), async (req, res) => {
   try {
     const { category, description, amount, payment_method, reference, expense_date } = req.body;
     const recorded_by = req.user?.id || req.user?.user_id;

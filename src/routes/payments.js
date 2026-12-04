@@ -4,7 +4,7 @@ const paymentController = require('../controllers/paymentController');
 const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
 
 router.get('/', verifyToken, paymentController.getAllPayments);
-router.post('/', verifyToken, paymentController.createPayment);
+router.post('/', verifyToken, requireRole('admin', 'cashier', 'branch_admin'), paymentController.createPayment);
 router.get('/unmatched', verifyToken, requireRole('admin', 'cashier', 'branch_admin'), paymentController.getUnmatched);
 router.get('/income', verifyToken, requireRole('admin', 'cashier', 'branch_admin', 'cfo'), async (req, res) => {
   try {

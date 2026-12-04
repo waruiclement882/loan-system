@@ -49,7 +49,7 @@ router.get('/', verifyToken, customerController.getAllCustomers);
 router.post('/', verifyToken, customerController.createCustomer);
 router.get('/:id', verifyToken, customerController.getCustomerById);
 router.put('/:id', verifyToken, customerController.updateCustomer);
-router.delete('/:id', verifyToken, customerController.deleteCustomer);
+router.delete('/:id', verifyToken, requireRole('admin'), customerController.deleteCustomer);
 router.get('/:id/profile', verifyToken, customerController.getCustomerProfile);
 
 // Upload KYC document
@@ -98,7 +98,7 @@ router.get('/:id/kyc/:filename', verifyToken, (req, res) => {
 });
 
 // Delete KYC document
-router.delete('/:id/kyc/:docId', verifyToken, async (req, res) => {
+router.delete('/:id/kyc/:docId', verifyToken, requireRole('admin', 'branch_admin'), async (req, res) => {
   try {
     const result = await pool.query(
       'DELETE FROM customer_kyc WHERE id=$1 AND customer_id=$2 RETURNING *',
