@@ -12,7 +12,7 @@ router.post('/', verifyToken, requireRole('admin', 'branch_admin', 'cashier', 'l
 router.patch('/:id/approve', requireRole('super_admin','admin', 'branch_admin'), loanController.approveLoan);
 router.patch('/:id/reject', requireRole('super_admin','admin', 'branch_admin'), loanController.rejectLoan);
 router.patch('/:id/disburse', requireRole('admin', 'cashier', 'branch_admin', 'cfo'), loanController.disburseLoan);
-router.patch('/:id/status', loanController.updateLoanStatus);
+router.patch('/:id/status', verifyToken, requireRole('admin', 'branch_admin'), loanController.updateLoanStatus);
 router.delete('/:id', requireRole('admin', 'branch_admin'), loanController.deleteLoan);
 router.patch('/:id/write-off', verifyToken, requireRole('admin', 'branch_admin'), loanController.writeLoanOff);
 // Assign loan to branch

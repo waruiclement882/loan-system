@@ -84,6 +84,12 @@ app.use('/webhooks', webhookRoutes);
 app.use('/api', generalLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+// Separate buckets so OTP traffic does not use up the login allowance
+const otpVerifyLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many code attempts. Please wait a few minutes and try again.' } });
+const otpSendLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 6, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please wait a few minutes and try again.' } });
+app.use('/api/auth/verify-otp', otpVerifyLimiter);
+app.use('/api/auth/resend-otp', otpSendLimiter);
+app.use('/api/auth/forgot-password', otpSendLimiter);
 
 // ── 8. API Routes ─────────────────────────────────────────────────────────────
 app.use('/api/customers', customerRoutes);
