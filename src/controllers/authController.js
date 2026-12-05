@@ -43,6 +43,22 @@ const audit = async (userId, userName, action, entity, entityId, message, extra 
 };
 
 // ── STEP 1: Login — verify credentials, send OTP ─────────────────────────────
+// OTP login challenge: proves the password step passed before a code can be checked or re-sent
+const otpChallengeKey = () => crypto.createHmac('sha256', process.env.JWT_SECRET).update('otp-challenge-v1').digest('hex');
+const makeOtpChallenge = (uid) => jwt.sign({ purpose: 'otp', uid: uid }, otpChallengeKey(), { algorithm: 'HS256', expiresIn: '10m' });
+const resolveOtpUser = (req) => {
+  const body = (req && req.body) || {};
+  if (body.challenge) {
+    try {
+      const d = jwt.verify(String(body.challenge), otpChallengeKey(), { algorithms: ['HS256'] });
+      return d && d.purpose === 'otp' && d.uid ? d.uid : null;
+    } catch (e) { return null; }
+  }
+  // Legacy path (bare user_id) stays open only until OTP_REQUIRE_CHALLENGE=1 is set on the server
+  if (process.env.OTP_REQUIRE_CHALLENGE === '1') return null;
+  return body.user_id || null;
+};
+
 const login = async (req, res) => {
   try {
     const { email, password, method } = req.body; // method: 'email' or 'sms'
@@ -101,6 +117,7 @@ const login = async (req, res) => {
         requires_otp: true,
         method: 'sms',
         message: `OTP sent to ${user.phone.slice(0, 4)}****${user.phone.slice(-3)}`,
+        challenge: makeOtpChallenge(user.id),
         user_id: user.id
       });
     } else {
@@ -128,6 +145,7 @@ const login = async (req, res) => {
         requires_otp: true,
         method: 'email',
         message: `OTP sent to ${user.email.slice(0, 3)}****@${user.email.split('@')[1]}`,
+        challenge: makeOtpChallenge(user.id),
         user_id: user.id
       });
     }
@@ -145,7 +163,9 @@ const login = async (req, res) => {
 const MAX_OTP_ATTEMPTS = 5;
 const verifyOtp = async (req, res) => {
   try {
-    const { user_id, code } = req.body;
+    const { code } = req.body;
+    const user_id = resolveOtpUser(req);
+    if (!user_id) return res.status(401).json({ error: 'Login session expired. Please log in again.' });
 
     if (!user_id || !code) return res.status(400).json({ error: 'user_id and code are required' });
 
@@ -216,8 +236,9 @@ const verifyOtp = async (req, res) => {
 // ── Resend OTP ────────────────────────────────────────────────────────────────
 const resendOtp = async (req, res) => {
   try {
-    const { user_id, method } = req.body;
-    if (!user_id) return res.status(400).json({ error: 'user_id required' });
+    const { method } = req.body;
+    const user_id = resolveOtpUser(req);
+    if (!user_id) return res.status(401).json({ error: 'Login session expired. Please log in again.' });
 
     const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [user_id]);
     if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
