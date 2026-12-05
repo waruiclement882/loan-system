@@ -142,6 +142,7 @@ const login = async (req, res) => {
 };
 
 // ── STEP 2: Verify OTP — returns JWT ─────────────────────────────────────────
+const MAX_OTP_ATTEMPTS = 5;
 const verifyOtp = async (req, res) => {
   try {
     const { user_id, code } = req.body;
@@ -160,16 +161,32 @@ const verifyOtp = async (req, res) => {
       return res.status(400).json({ error: 'OTP expired or not found. Please login again.' });
     }
 
-    const otp = otpResult.rows[0];
+    const otpRow = otpResult.rows[0];
+
+    // Claim one attempt atomically BEFORE comparing, so parallel guesses cannot exceed the cap
+    const claim = await pool.query(
+      'UPDATE otp_codes SET attempts = COALESCE(attempts, 0) + 1 WHERE id = $1 AND used = FALSE AND COALESCE(attempts, 0) < $2 RETURNING *',
+      [otpRow.id, MAX_OTP_ATTEMPTS]
+    );
+    if (!claim.rows.length) {
+      await pool.query('UPDATE otp_codes SET used = TRUE WHERE id = $1', [otpRow.id]);
+      return res.status(429).json({ error: 'Too many wrong codes. Please log in again to get a new code.' });
+    }
+    const otp = claim.rows[0];
 
     // Constant-time comparison to prevent timing attacks
     const valid = crypto.timingSafeEqual(
-      Buffer.from(otp.code.padEnd(6)),
-      Buffer.from(String(code).padEnd(6))
+      crypto.createHash('sha256').update(String(otp.code)).digest(),
+      crypto.createHash('sha256').update(String(code).trim()).digest()
     );
 
     if (!valid) {
-      return res.status(400).json({ error: 'Invalid code. Please check and try again.' });
+      await audit(user_id, 'user #' + user_id, 'OTP_FAILED', 'users', user_id, 'Wrong login code (' + otp.attempts + '/' + MAX_OTP_ATTEMPTS + ')');
+      if (otp.attempts >= MAX_OTP_ATTEMPTS) {
+        await pool.query('UPDATE otp_codes SET used = TRUE WHERE id = $1', [otp.id]);
+        return res.status(429).json({ error: 'Too many wrong codes. Please log in again to get a new code.' });
+      }
+      return res.status(400).json({ error: 'Invalid code. ' + (MAX_OTP_ATTEMPTS - otp.attempts) + ' attempt(s) left.' });
     }
 
     // Mark OTP as used
