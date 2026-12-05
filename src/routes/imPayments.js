@@ -34,12 +34,16 @@ const keyOk = (given) => {
 const smsLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests' } });
 
 // ---- Receiver: called by the phone app each time an I&M text arrives ----
-router.post('/sms', smsLimiter, express.text({ type: 'text/*', limit: '10kb' }), async (req, res) => {
+router.post('/sms', smsLimiter, express.text({ type: () => true, limit: '10kb' }), async (req, res) => {
   if (!process.env.IM_SMS_KEY || process.env.IM_SMS_KEY.length < 24) return res.status(503).json({ error: 'SMS receiver is not configured' });
   if (!keyOk(req.headers['x-im-key'])) return res.status(401).json({ error: 'Invalid key' });
   try {
     const body = req.body;
-    const raw = typeof body === 'string' ? body : (body && (body.message || body.text || body.body)) || '';
+    let raw = typeof body === 'string' ? body : (body && (body.message || body.text || body.body)) || '';
+    if (!raw && body && typeof body === 'object') {
+      const keys = Object.keys(body);
+      if (keys.length === 1 && body[keys[0]] === '') raw = keys[0];   // some apps send the bare text as a form body
+    }
     const sender = String(req.headers['x-sender'] || (body && (body.sender || body.from)) || '').slice(0, 60);
     const text = norm(raw);
     if (!text) return res.status(400).json({ error: 'Empty message' });
