@@ -11,6 +11,7 @@ const MODULES = [
   { id:"payments",label:"Payments",icon:"💳",path:"/payments",roles:["super_admin","admin","branch_admin","cashier","loan_officer","cfo"],color:"#7B4FD4" },
   { id:"approvals",label:"Approvals",icon:"✅",path:"/approvals",roles:["super_admin","admin","branch_admin"],color:"#E67E22" },
   { id:"matching",label:"Match Payments",icon:"🔗",path:"/matching",roles:["super_admin","admin","branch_admin","cashier"],color:"#C0392B" },
+  { id:"im",label:"I&M Payments",icon:"📲",path:"/im-payments",roles:["super_admin","admin","branch_admin","cashier","cfo"],color:"#0B6B6E" },
   { id:"suspense",label:"Suspense",icon:"⏸️",path:"/suspense",roles:["super_admin","admin","branch_admin","cashier"],color:"#2C3E50" },
   { id:"float",label:"Float",icon:"🏦",path:"/float",roles:["super_admin","admin","branch_admin","cashier"],color:"#16A085" },
   { id:"accounting",label:"Accounting",icon:"📊",path:"/financial-statements",roles:["super_admin","admin","cfo"],color:"#0B2545" },

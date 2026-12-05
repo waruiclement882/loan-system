@@ -11,6 +11,7 @@ const ALL_MODULES = [
   { id:"payments",label:"Payments",icon:"P",path:"/payments",roles:["super_admin","admin","branch_admin","cashier","loan_officer","cfo"],color:"#7B4FD4",bg:"#F0EAF9",desc:"Payment collection & history",group:"Overview" },
   { id:"approvals",label:"Approvals",icon:"A",path:"/approvals",roles:["super_admin","admin","branch_admin"],color:"#E67E22",bg:"#FEF3E2",desc:"Pending loan approvals",group:"Operations" },
   { id:"matching",label:"Match Payments",icon:"M",path:"/matching",roles:["super_admin","admin","branch_admin","cashier"],color:"#C0392B",bg:"#FCEAE9",desc:"Match unallocated payments",group:"Operations" },
+  { id:"im",label:"I&M Payments",icon:"I",path:"/im-payments",roles:["super_admin","admin","branch_admin","cashier","cfo"],color:"#0B6B6E",bg:"#E4F2F2",desc:"Instant bank texts: verify and match",group:"Operations" },
   { id:"suspense",label:"Suspense",icon:"S",path:"/suspense",roles:["super_admin","admin","branch_admin","cashier"],color:"#2C3E50",bg:"#EAECEE",desc:"Suspense account management",group:"Operations" },
   { id:"float",label:"Float",icon:"F",path:"/float",roles:["super_admin","admin","branch_admin","cashier"],color:"#16A085",bg:"#E0F5F1",desc:"Float & liquidity management",group:"Operations" },
   { id:"par",label:"PAR",icon:"R",path:"/par",roles:["super_admin","admin","branch_admin","cfo"],color:"#E74C3C",bg:"#FDECEA",desc:"Portfolio at Risk analysis",group:"Operations" },
