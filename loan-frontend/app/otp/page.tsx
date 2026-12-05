@@ -55,11 +55,11 @@ function OTPContent() {
     try {
       const res = await fetch(`${API}/api/auth/verify-otp`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, code: otp })
+        body: JSON.stringify({ user_id: userId, code: otp, challenge: sessionStorage.getItem('otp_challenge') || undefined })
       });
       const data = await res.json();
       if (data.error) { setError(data.error); setCode(["", "", "", "", "", ""]); inputRefs.current[0]?.focus(); }
-      else { localStorage.setItem("token", data.token); localStorage.setItem("user", JSON.stringify(data.user)); router.push("/dashboard"); }
+      else { sessionStorage.removeItem('otp_challenge'); localStorage.setItem("token", data.token); localStorage.setItem("user", JSON.stringify(data.user)); router.push("/dashboard"); }
     } catch { setError("Verification failed. Please try again."); }
     setLoading(false);
   };
@@ -69,7 +69,7 @@ function OTPContent() {
     try {
       const res = await fetch(`${API}/api/auth/resend-otp`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, method })
+        body: JSON.stringify({ user_id: userId, method, challenge: sessionStorage.getItem('otp_challenge') || undefined })
       });
       const data = await res.json();
       if (data.error) { setError(data.error); }

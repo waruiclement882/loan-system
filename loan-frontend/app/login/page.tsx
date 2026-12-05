@@ -29,7 +29,8 @@ export default function LoginPage() {
         setError(data.error);
       } else if (data.requires_otp) {
         // Redirect to OTP page
-        router.push(`/otp?user_id=${data.user_id}&method=${data.method}&message=${encodeURIComponent(data.message)}`);
+        if (data.challenge) { sessionStorage.setItem('otp_challenge', data.challenge); } else { sessionStorage.removeItem('otp_challenge'); }
+      router.push(`/otp?user_id=${data.user_id}&method=${data.method}&message=${encodeURIComponent(data.message)}`);
       } else {
         // Fallback: direct login (if 2FA disabled)
         localStorage.setItem("token", data.token);
