@@ -97,6 +97,7 @@ app.use('/api/customers', customerRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/mpesa', mpesaRoutes);
+app.use('/api/auth/totp', require('./routes/totp'));
 app.use('/api/auth', authRoutes);
 app.use('/api', pricingRoutes);
 app.use('/api/settings', settingsRoutes);
