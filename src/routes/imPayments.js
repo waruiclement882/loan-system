@@ -24,9 +24,9 @@ const parse = (text) => {
 };
 
 const keyOk = (given) => {
-  const want = process.env.IM_SMS_KEY || '';
+  const want = (process.env.IM_SMS_KEY || '').trim().replace(/^["']|["']$/g, '');
   if (want.length < 24 || !given) return false;
-  const a = crypto.createHash('sha256').update(String(given)).digest();
+  const a = crypto.createHash('sha256').update(String(given).trim()).digest();
   const b = crypto.createHash('sha256').update(want).digest();
   return crypto.timingSafeEqual(a, b);
 };
@@ -83,6 +83,12 @@ router.post('/sms', smsLimiter, express.text({ type: () => true, limit: '10kb' }
     console.error('[IM SMS]', err.message);
     return res.status(500).json({ error: 'Failed to record the message' });
   }
+});
+
+// TEMPORARY: reports the length and a short fingerprint of the key the server holds (never the key). Remove once the receiver works.
+router.get('/key-check', (req, res) => {
+  const want = (process.env.IM_SMS_KEY || '').trim().replace(/^["']|["']$/g, '');
+  res.json({ configured: want.length > 0, length: want.length, fingerprint: want ? crypto.createHash('sha256').update(want).digest('hex').slice(0, 8) : null });
 });
 
 // ---- Staff screens ----
