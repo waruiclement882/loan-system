@@ -113,6 +113,7 @@ export default function LandingPage() {
   const account = settings.account_number || "8086860";
   const address = settings.address || "Wanguru, Mwea, Kenya";
   const wa = waNumber(settings.phone);
+  
 
   useEffect(() => {
     // Staff who are already signed in go straight to the dashboard (add ?home=1 to the address to see this page)
@@ -224,13 +225,35 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="md:col-span-6 relative">
-          <div className="absolute -right-3 -bottom-3 w-full h-full rounded-xl bg-[#04342C]" aria-hidden />
-          <Photo src="/images/hero.jpg" alt="Two colleagues celebrating with a high five" eager className="relative w-full h-[22rem] md:h-[30rem] rounded-xl" />
-          <div className="absolute -bottom-8 left-3 md:-left-10 bv-rise" style={{ animationDelay: "0.6s" }}>
-            <PlanStrip />
-          </div>
-        </div>
+       <div className="md:col-span-6 relative">
+  <div className="absolute -right-3 -bottom-3 w-full h-full rounded-xl bg-[#04342C]" aria-hidden />
+  <div className="relative w-full h-[22rem] md:h-[30rem] rounded-xl overflow-hidden bg-[#04342C]">
+    {!videoFailed ? (
+      <video
+        className="w-full h-full object-cover"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster="/images/login-poster.jpg"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
+        <source src="/videos/login.mp4" type="video/mp4" onError={() => setVideoFailed(true)} />
+      </video>
+    ) : (
+      <img
+        src="/images/login-poster.jpg"
+        alt="Blessed Ventures team"
+        className="w-full h-full object-cover"
+      />
+    )}
+  </div>
+  <div className="absolute -bottom-8 left-3 md:-left-10 bv-rise" style={{ animationDelay: "0.6s" }}>
+    <PlanStrip />
+  </div>
+</div>
       </section>
 
       {/* ── What we offer: ruled rows, not cards ── */}
