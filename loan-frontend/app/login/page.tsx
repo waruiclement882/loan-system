@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://loan-system-h794.onrender.com";
@@ -13,6 +13,32 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  const [name, setName] = useState("Blessed Ventures");
+  const [logo, setLogo] = useState("");
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  // The video only loads on large screens, and not for people who asked for less motion or less data
+  const [panel, setPanel] = useState<"none" | "photo" | "video">("none");
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)").matches;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const saver = (navigator as any).connection?.saveData === true;
+    setPanel(wide ? (calm || saver ? "photo" : "video") : "none");
+
+    // Company name and logo come from Settings (this also wakes the server before you sign in)
+    fetch(`${API}/api/settings`)
+      .then(r => r.json())
+      .then(d => {
+        if (d && !d.error) {
+          if (d.company_name) setName(d.company_name);
+          if (d.logo_url) setLogo(d.logo_url);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -21,18 +47,15 @@ export default function LoginPage() {
       const res = await fetch(`${API}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, method })
+        body: JSON.stringify({ email, password, method }),
       });
       const data = await res.json();
 
       if (data.error) {
         setError(data.error);
       } else if (data.requires_otp) {
-        // Redirect to OTP page
-        if (data.challenge) { sessionStorage.setItem('otp_challenge', data.challenge); } else { sessionStorage.removeItem('otp_challenge'); }
-      router.push(`/otp?user_id=${data.user_id}&method=${data.method}&message=${encodeURIComponent(data.message)}`);
+        router.push(`/otp?user_id=${data.user_id}&method=${data.method}&message=${encodeURIComponent(data.message)}`);
       } else {
-        // Fallback: direct login (if 2FA disabled)
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
         router.push("/dashboard");
@@ -43,115 +66,116 @@ export default function LoginPage() {
     setLoading(false);
   };
 
+  const inputClass =
+    "w-full rounded-lg border border-[#C9DCD2] bg-white px-4 py-3 text-[15px] text-[#10261F] placeholder:text-[#8AA398] focus:outline-none focus:border-[#0F6E56] focus:ring-2 focus:ring-[#0F6E56]/20";
+
   return (
-    <div className="min-h-screen bg-[#F4F7F5] flex">
-      {/* Left panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#04342C] flex-col items-center justify-center p-12">
-        <div className="text-center">
-          <div className="w-20 h-20 bg-[#1D9E75] rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <span className="text-4xl">ðŸ¦</span>
-          </div>
-          <h1 className="text-4xl font-bold text-white mb-3">Blessed Ventures</h1>
-          <p className="text-[#A7F3D0] text-lg mb-8">Microfinance Management System</p>
-          <div className="space-y-3 text-left">
-            {['Secure 2FA login â€” email or SMS', 'Real-time loan portfolio tracking', 'KCB Paybill integration', 'Multi-branch management'].map((f, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="w-6 h-6 bg-[#1D9E75] rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-white text-xs">âœ“</span>
-                </div>
-                <p className="text-[#D1FAE5] text-sm">{f}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div className="bv-body min-h-screen bg-[#EEF5F0] text-[#10261F] lg:grid lg:grid-cols-2">
+      <style>{`
+        .bv-heading { font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; letter-spacing: -0.02em; }
+        .bv-body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        .bv-body a:focus-visible, .bv-body button:focus-visible { outline: 3px solid #F2C14E; outline-offset: 2px; }
+      `}</style>
 
-      {/* Right panel â€” Login form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6">
-        <div className="w-full max-w-md">
-          <div className="lg:hidden text-center mb-8">
-            <div className="w-16 h-16 bg-[#04342C] rounded-2xl flex items-center justify-center mx-auto mb-3">
-              <span className="text-3xl">ðŸ¦</span>
+      {/* ── Sign-in side ── */}
+      <main className="flex flex-col justify-between min-h-screen px-6 sm:px-12 py-8">
+        <header>
+          <button onClick={() => router.push("/?home=1")} className="flex items-center gap-3" aria-label={`${name} website`}>
+            {logo && !logoFailed ? (
+              <img src={logo} alt="" className="w-9 h-9 rounded-md object-cover" onError={() => setLogoFailed(true)} />
+            ) : (
+              <span className="grid place-items-center w-9 h-9 rounded-md bg-[#04342C] text-[#F2C14E] font-bold bv-heading">
+                {name.charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="bv-heading text-lg font-semibold text-[#04342C]">{name}</span>
+          </button>
+        </header>
+
+        <div className="w-full max-w-sm mx-auto my-10">
+          <h1 className="bv-heading text-4xl sm:text-5xl font-semibold text-[#04342C] leading-[1.05]">Welcome back</h1>
+          <p className="mt-4 text-[#2F4A40] leading-relaxed">Sign in to manage loans, customers and payments.</p>
+
+          <form onSubmit={handleLogin} className="mt-8 space-y-5">
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-[#2F4A40] mb-1.5">Email address</label>
+              <input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)}
+                placeholder="you@example.com" autoComplete="email" required className={inputClass} />
             </div>
-            <h1 className="text-2xl font-bold text-[#04342C]">Blessed Ventures</h1>
-          </div>
 
-          <div className="bg-white rounded-2xl shadow-xl p-8">
-            <h2 className="text-2xl font-bold text-[#04342C] mb-1">Sign In</h2>
-            <p className="text-gray-500 text-sm mb-6">Enter your credentials to continue</p>
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Email */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                <input
-                  type="email" value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com" required
-                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1D9E75] focus:ring-2 focus:ring-[#1D9E75]/20 transition-all" />
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="password" className="block text-sm font-medium text-[#2F4A40]">Password</label>
+                <button type="button" onClick={() => router.push("/forgot-password")}
+                  className="text-sm text-[#0F6E56] underline underline-offset-4 hover:text-[#04342C]">Forgot password?</button>
               </div>
-
-              {/* Password */}
-              <div>
-                <div className="flex justify-between mb-1">
-                  <label className="block text-sm font-medium text-gray-700">Password</label>
-                  <button type="button" onClick={() => router.push("/forgot-password")}
-                    className="text-[#1D9E75] text-xs hover:underline">Forgot password?</button>
-                </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"} value={password}
-                    onChange={e => setPassword(e.target.value)} placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" required
-                    className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#1D9E75] focus:ring-2 focus:ring-[#1D9E75]/20 transition-all pr-12" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm">
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
+              <div className="relative">
+                <input id="password" type={showPassword ? "text" : "password"} value={password}
+                  onChange={e => setPassword(e.target.value)} placeholder="Your password"
+                  autoComplete="current-password" required className={`${inputClass} pr-16`} />
+                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#587067] hover:text-[#04342C]"
+                  aria-label={showPassword ? "Hide password" : "Show password"}>
+                  {showPassword ? "Hide" : "Show"}
+                </button>
               </div>
+            </div>
 
-              {/* 2FA Method */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Send verification code via</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => setMethod("email")}
-                    className={`flex items-center gap-2 p-3 rounded-xl border-2 transition-all text-sm font-medium ${
-                      method === "email"
-                        ? "border-[#04342C] bg-[#F0FDF4] text-[#04342C]"
-                        : "border-gray-200 text-gray-500 hover:border-gray-300"
+            <div>
+              <p className="text-sm font-medium text-[#2F4A40] mb-1.5">Send my verification code by</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(["email", "sms"] as const).map(m => (
+                  <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={method === m}
+                    className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
+                      method === m
+                        ? "border-[#04342C] bg-[#04342C] text-white"
+                        : "border-[#C9DCD2] bg-white text-[#2F4A40] hover:border-[#0F6E56]"
                     }`}>
-                    <span className="text-lg">ðŸ“§</span> Email
+                    {m === "email" ? "Email" : "SMS"}
                   </button>
-                  <button type="button" onClick={() => setMethod("sms")}
-                    className={`flex items-center gap-2 p-3 rounded-xl border-2 transition-all text-sm font-medium ${
-                      method === "sms"
-                        ? "border-[#04342C] bg-[#F0FDF4] text-[#04342C]"
-                        : "border-gray-200 text-gray-500 hover:border-gray-300"
-                    }`}>
-                    <span className="text-lg">ðŸ“±</span> SMS
-                  </button>
-                </div>
+                ))}
               </div>
+            </div>
 
-              {/* Error */}
-              {error && (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                  <p className="text-red-600 text-sm text-center">{error}</p>
-                </div>
-              )}
+            {error && (
+              <div role="alert" className="rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm px-4 py-3">
+                {error}
+              </div>
+            )}
 
-              {/* Submit */}
-              <button type="submit" disabled={loading}
-                className="w-full bg-[#04342C] text-white py-3 rounded-xl font-semibold hover:bg-[#0F6E56] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
-                {loading ? "Signing in..." : "Sign In â†’"}
-              </button>
-            </form>
+            <button type="submit" disabled={loading}
+              className="w-full rounded-full bg-[#04342C] text-white py-3 font-semibold hover:bg-[#0F6E56] transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+        </div>
 
-            <p className="text-center text-xs text-gray-400 mt-6">
-              ðŸ”’ Protected by 2-factor authentication
-            </p>
+        <footer className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#587067]">
+          <span>Protected by two-step verification.</span>
+          <button onClick={() => router.push("/?home=1")} className="underline underline-offset-4 hover:text-[#0F6E56]">Back to website</button>
+        </footer>
+      </main>
+
+      {/* ── Video side (large screens only) ── */}
+      <aside className="hidden lg:block h-screen sticky top-0 p-4">
+        <div className="relative h-full rounded-2xl overflow-hidden bg-[#04342C]">
+          {panel === "video" && !videoFailed ? (
+            <video
+              className="absolute inset-0 w-full h-full object-cover"
+              autoPlay muted loop playsInline preload="auto"
+              poster="/images/login-poster.jpg"
+              aria-hidden="true" tabIndex={-1}
+            >
+              <source src="/videos/login.mp4" type="video/mp4" onError={() => setVideoFailed(true)} />
+            </video>
+          ) : (
+            <img src="/images/login-poster.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+          )}
+          <div className="absolute left-6 right-6 bottom-6 rounded-lg bg-[#04342C]/85 backdrop-blur-sm px-5 py-4 text-white">
+            <p className="bv-heading text-xl font-semibold leading-snug">Loans, payments and customers, all in one place.</p>
           </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
