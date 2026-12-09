@@ -108,6 +108,7 @@ export default function LandingPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
 
+  const [videoFailed, setVideoFailed] = useState(false);
   const name = settings.company_name || "Blessed Ventures";
   const paybill = settings.paybill || "522522";
   const account = settings.account_number || "8086860";
