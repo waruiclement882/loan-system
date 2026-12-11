@@ -1,6 +1,8 @@
 'use strict';
 const pool = require('../db/pool');
 const totp = require('../utils/totp');
+const jwt = require('jsonwebtoken');
+const auth = require('./authController');
 
 const ISSUER = 'Lunar Lumina';
 
@@ -100,4 +102,93 @@ const confirm = async (req, res) => {
   }
 };
 
-module.exports = { status, setup, confirm };
+
+// ---- Login step for users who have an authenticator ----
+const MAX_TOTP_ATTEMPTS = 5;
+const LOCK_MINUTES = 30;
+
+const challengeUser = (token) => {
+  try {
+    const d = jwt.verify(String(token || ''), auth.otpChallengeKey(), { algorithms: ['HS256'] });
+    return d && d.purpose === 'otp' && d.uid ? d.uid : null;
+  } catch (e) { return null; }
+};
+
+// POST /api/auth/totp/verify  { challenge, code }  or  { challenge, recovery_code }
+const verifyLogin = async (req, res) => {
+  const body = req.body || {};
+  const uid = challengeUser(body.challenge);
+  if (!uid) return res.status(401).json({ error: 'Login session expired. Please log in again.' });
+  const hasRecovery = body.recovery_code !== undefined && String(body.recovery_code).trim() !== '';
+  const hasCode = body.code !== undefined && String(body.code).trim() !== '';
+  if (!hasRecovery && !hasCode) return res.status(400).json({ error: 'Enter the 6-digit code from your authenticator app.' });
+
+  let client = null;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    // The row lock makes parallel guesses queue up, so the attempt limit cannot be outrun
+    const r = await client.query('SELECT * FROM public.users WHERE id = $1 FOR UPDATE', [uid]);
+    const u = r.rows[0];
+    if (!u || u.is_active === false) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ error: 'Account unavailable. Contact your administrator.' });
+    }
+    if (!u.totp_enabled || !u.totp_secret_enc) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'Authenticator is not set up for this account.' });
+    }
+
+    const now = new Date();
+    if (u.totp_locked_until && new Date(u.totp_locked_until) > now) {
+      await client.query('ROLLBACK');
+      const mins = Math.ceil((new Date(u.totp_locked_until) - now) / 60000);
+      return res.status(423).json({ error: 'Too many wrong codes. Try again in ' + mins + ' minute(s).' });
+    }
+    let attempts = Number(u.totp_failed_attempts || 0);
+    if (u.totp_locked_until) attempts = 0; // an earlier lock has expired
+
+    let how = null, newStep = null, usedHash = null;
+    const list = u.totp_recovery_hashes || [];
+    if (hasRecovery) {
+      const h = totp.hashRecoveryCode(body.recovery_code);
+      if (list.indexOf(h) !== -1) { how = 'recovery'; usedHash = h; }
+    } else {
+      const v = totp.verifyTotp(totp.decryptSecret(u.totp_secret_enc), body.code, { lastStep: Number(u.totp_last_step || 0) });
+      if (v.ok) { how = 'totp'; newStep = v.step; }
+    }
+
+    if (!how) {
+      attempts += 1;
+      const lock = attempts >= MAX_TOTP_ATTEMPTS;
+      await client.query('UPDATE public.users SET totp_failed_attempts = $1, totp_locked_until = $2 WHERE id = $3',
+        [attempts, lock ? new Date(Date.now() + LOCK_MINUTES * 60000) : null, uid]);
+      await client.query('COMMIT');
+      await audit(uid, u.name, 'TOTP_LOGIN_FAILED', 'Wrong authenticator code (' + attempts + '/' + MAX_TOTP_ATTEMPTS + ')');
+      if (lock) return res.status(423).json({ error: 'Too many wrong codes. Locked for ' + LOCK_MINUTES + ' minutes.' });
+      return res.status(400).json({ error: 'That code is not correct. ' + (MAX_TOTP_ATTEMPTS - attempts) + ' attempt(s) left.' });
+    }
+
+    if (how === 'recovery') {
+      await client.query('UPDATE public.users SET totp_recovery_hashes = array_remove(totp_recovery_hashes, $1), totp_failed_attempts = 0, totp_locked_until = NULL, last_login = NOW() WHERE id = $2', [usedHash, uid]);
+    } else {
+      await client.query('UPDATE public.users SET totp_last_step = $1, totp_failed_attempts = 0, totp_locked_until = NULL, last_login = NOW() WHERE id = $2', [newStep, uid]);
+    }
+    await client.query('COMMIT');
+    await audit(uid, u.name, 'LOGIN', 'Logged in with ' + (how === 'recovery' ? 'a recovery code' : 'the authenticator app'));
+    res.json({
+      user: auth.loginUser(u),
+      token: auth.generateToken(u),
+      recovery_used: how === 'recovery',
+      recovery_left: how === 'recovery' ? list.length - 1 : list.length,
+    });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) { /* already closed */ } }
+    console.error('[TOTP verify]', err.message);
+    res.status(500).json({ error: 'Could not verify the code' });
+  } finally {
+    if (client) client.release();
+  }
+};
+
+module.exports = { status, setup, confirm, verifyLogin };

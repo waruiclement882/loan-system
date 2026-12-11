@@ -94,6 +94,18 @@ const login = async (req, res) => {
     }
 
     // ── 2FA: generate & send OTP ──────────────────────────────────────────────
+    if (user.totp_enabled && process.env.TOTP_LOGIN !== 'off') {
+      // Authenticator users never get an email/SMS code; the app code is checked at /api/auth/totp/verify
+      await pool.query('UPDATE users SET failed_login_attempts=0, locked_until=NULL WHERE id=$1', [user.id]);
+      return res.json({
+        requires_totp: true,
+        method: 'totp',
+        message: 'Enter the 6-digit code from your authenticator app',
+        challenge: makeOtpChallenge(user.id),
+        user_id: user.id
+      });
+    }
+
     const otp = generateOTP();
     const expiresAt = new Date(Date.now() + 3 * 60 * 1000); // 3 minutes
     const otpMethod = method || user.preferred_2fa || 'email';
@@ -160,12 +172,19 @@ const login = async (req, res) => {
 };
 
 // ── STEP 2: Verify OTP — returns JWT ─────────────────────────────────────────
+// Same user object the email/SMS login returns (copied from verifyOtp)
+const loginUser = (user) => ({ id: user.id, name: user.name, full_name: user.full_name, email: user.email, role: user.role === 'super_admin' ? 'admin' : user.role, real_role: user.role, branch_id: user.branch_id });
+
 const MAX_OTP_ATTEMPTS = 5;
 const verifyOtp = async (req, res) => {
   try {
     const { code } = req.body;
     const user_id = resolveOtpUser(req);
     if (!user_id) return res.status(401).json({ error: 'Login session expired. Please log in again.' });
+    const tcheck = await pool.query('SELECT totp_enabled FROM users WHERE id = $1', [user_id]);
+    if (tcheck.rows[0] && tcheck.rows[0].totp_enabled && process.env.TOTP_LOGIN !== 'off') {
+      return res.status(403).json({ error: 'This account uses an authenticator app. Please log in again.' });
+    }
 
     if (!user_id || !code) return res.status(400).json({ error: 'user_id and code are required' });
 
@@ -239,6 +258,10 @@ const resendOtp = async (req, res) => {
     const { method } = req.body;
     const user_id = resolveOtpUser(req);
     if (!user_id) return res.status(401).json({ error: 'Login session expired. Please log in again.' });
+    const tcheck = await pool.query('SELECT totp_enabled FROM users WHERE id = $1', [user_id]);
+    if (tcheck.rows[0] && tcheck.rows[0].totp_enabled && process.env.TOTP_LOGIN !== 'off') {
+      return res.status(403).json({ error: 'This account uses an authenticator app. Codes are not sent by email or SMS.' });
+    }
 
     const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [user_id]);
     if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
@@ -359,4 +382,4 @@ const getUsers = async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
-module.exports = { register, login, verifyOtp, resendOtp, forgotPassword, resetPassword, getUsers };
+module.exports = { register, login, verifyOtp, resendOtp, forgotPassword, resetPassword, getUsers, generateToken, otpChallengeKey, makeOtpChallenge, loginUser };
