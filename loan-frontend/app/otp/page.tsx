@@ -60,7 +60,7 @@ function OTPContent() {
   };
 
   const handleVerify = async (fullCode?: string) => {
-    const challenge = sessionStorage.getItem("otp_challenge") || undefined;
+    const challenge = localStorage.getItem("otp_challenge") || undefined;
     let url = API + "/api/auth/verify-otp";
     let body: Record<string, unknown>;
 
@@ -91,7 +91,7 @@ function OTPContent() {
         setCode(EMPTY);
         inputRefs.current[0]?.focus();
       } else {
-        sessionStorage.removeItem("otp_challenge");
+        localStorage.removeItem("otp_challenge");
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
         router.push("/dashboard");
@@ -108,7 +108,7 @@ function OTPContent() {
       const res = await fetch(API + "/api/auth/resend-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: userId, method, challenge: sessionStorage.getItem("otp_challenge") || undefined }),
+        body: JSON.stringify({ user_id: userId, method, challenge: localStorage.getItem("otp_challenge") || undefined }),
       });
       const data = await res.json();
       if (data.error) {

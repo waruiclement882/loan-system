@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 const API = process.env.NEXT_PUBLIC_API_URL || "https://loan-system-h794.onrender.com";
 
 const FEATURES = [
-  "Secure login with an authenticator app",
+  "Secure 2FA login by email or SMS",
   "Real-time loan portfolio tracking",
   "KCB Paybill integration",
   "Multi-branch management",
@@ -34,8 +34,8 @@ export default function LoginPage() {
       if (data.error) {
         setError(data.error);
       } else if (data.requires_totp || data.requires_otp) {
-        if (data.challenge) sessionStorage.setItem("otp_challenge", data.challenge);
-        else sessionStorage.removeItem("otp_challenge");
+        if (data.challenge) localStorage.setItem("otp_challenge", data.challenge);
+        else localStorage.removeItem("otp_challenge");
         router.push("/otp?user_id=" + data.user_id + "&method=" + data.method + "&message=" + encodeURIComponent(data.message));
       } else {
         localStorage.setItem("token", data.token);
@@ -118,7 +118,7 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">First login only: send my code by</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Send my verification code by</p>
               <div className="grid grid-cols-2 gap-3 mb-2">
                 {(["email", "sms"] as const).map((m) => (
                   <button
@@ -135,7 +135,7 @@ export default function LoginPage() {
                 ))}
               </div>
               <p className="text-xs text-gray-500 mb-5">
-                Already set up the authenticator app? Just sign in. We will ask for the code from your app.
+                We will send a 6-digit code to the method you choose.
               </p>
 
               {error && (
